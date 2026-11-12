@@ -228,13 +228,40 @@ function parsearRespuestaRecibeLote(xml: string): Omit<
   };
 }
 
-function postHttpsMtls(
+/**
+ * POST mTLS que sigue redirecciones (301/302/307/308) del SET, solo hacia https del mismo host
+ * (el certificado del cliente no se envía a otro dominio). Antes un 302 quedaba como "HTTP 302".
+ */
+async function postHttpsMtls(
+  urlStr: string,
+  body: string,
+  certPem: string,
+  keyPem: string,
+  contentType: string,
+  redirectsLeft = 3
+): Promise<{ status: number; body: string }> {
+  const res = await postHttpsMtlsOnce(urlStr, body, certPem, keyPem, contentType);
+  if ([301, 302, 307, 308].includes(res.status) && redirectsLeft > 0 && res.location) {
+    try {
+      const prev = new URL(urlStr);
+      const next = new URL(res.location, prev);
+      if (next.protocol === "https:" && next.hostname === prev.hostname) {
+        return postHttpsMtls(next.toString(), body, certPem, keyPem, contentType, redirectsLeft - 1);
+      }
+    } catch {
+      /* Location inválida: se devuelve la respuesta original */
+    }
+  }
+  return { status: res.status, body: res.body };
+}
+
+function postHttpsMtlsOnce(
   urlStr: string,
   body: string,
   certPem: string,
   keyPem: string,
   contentType: string
-): Promise<{ status: number; body: string }> {
+): Promise<{ status: number; body: string; location: string | null }> {
   const url = new URL(urlStr);
   const port = url.port ? Number(url.port) : 443;
 
@@ -260,6 +287,7 @@ function postHttpsMtls(
           resolve({
             status: res.statusCode ?? 0,
             body: Buffer.concat(chunks).toString("utf8"),
+            location: typeof res.headers.location === "string" ? res.headers.location : null,
           });
         });
       }
