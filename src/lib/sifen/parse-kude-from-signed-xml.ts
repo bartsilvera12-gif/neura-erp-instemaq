@@ -94,6 +94,13 @@ export type KudeParsedFromXml = {
     dTotIVA: string;
   };
   items: KudeItemRow[];
+  /** `gTimb.iTiDE`: "1" factura, "5" nota de crédito electrónica. */
+  iTiDE?: string;
+  /** Solo notas de crédito/débito: motivo y CDC del documento asociado. */
+  notaAsociada?: {
+    motivo: string;
+    cdcOrigen: string;
+  };
 };
 
 function textOf(el: XmlElement | null | undefined): string {
@@ -397,7 +404,17 @@ export function parseKudeFromSignedRdeXml(xmlUtf8: string): KudeParsedFromXml {
     },
     totales,
     items,
+    iTiDE: textOf(firstNs(gTimb, "iTiDE")),
   };
+
+  const gCamNC = gDtipDE ? firstNs(gDtipDE, "gCamNCDE") : undefined;
+  const gAsoc = firstNs(de, "gCamDEAsoc");
+  if (gCamNC || gAsoc) {
+    baseParsed.notaAsociada = {
+      motivo: gCamNC ? textOf(firstNs(gCamNC, "dDesMotEmi")) : "",
+      cdcOrigen: gAsoc ? textOf(firstNs(gAsoc, "dCdCDERef")) : "",
+    };
+  }
 
   return reconcileKudeFiscalDisplay(baseParsed, sumLiqIva5, sumLiqIva10);
 }

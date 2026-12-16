@@ -527,7 +527,17 @@ export function FacturaCorreccionFiscalNC({
                             Anular borrador
                           </button>
                         ) : null}
-                        {!pasoReal && !pasoTestOv && nc.estado_erp !== "borrador" ? (
+                        {nc.estado_sifen === "aprobado" && nc.xml_firmado_path ? (
+                          <a
+                            href={`/api/notas-credito/${nc.id}/sifen/kude`}
+                            target="_blank"
+                            rel="noopener"
+                            className="w-full sm:w-auto text-center px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800"
+                          >
+                            Ver / Imprimir Nota de Crédito
+                          </a>
+                        ) : null}
+                        {!pasoReal && !pasoTestOv && nc.estado_erp !== "borrador" && nc.estado_sifen !== "aprobado" ? (
                           <span className="text-slate-400 text-[11px]">Sin acción SIFEN disponible</span>
                         ) : null}
                       </div>

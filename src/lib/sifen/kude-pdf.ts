@@ -277,6 +277,7 @@ function drawTableChunk(
 
 export async function buildKudePdfBuffer(input: BuildKudePdfInput): Promise<Buffer> {
   const { parsed, numeroFactura, dProtAut, qrUrl, branding } = input;
+  const esNotaCredito = parsed.iTiDE === "5" || parsed.notaAsociada != null;
 
   /**
    * Branding resolution: si la empresa configuró color/logo válidos, los usamos;
@@ -297,7 +298,7 @@ export async function buildKudePdfBuffer(input: BuildKudePdfInput): Promise<Buff
   });
 
   const pdfDoc = await PDFDocument.create();
-  pdfDoc.setTitle(`KuDE — Factura ${numeroFactura}`);
+  pdfDoc.setTitle(`KuDE — ${esNotaCredito ? "Nota de crédito (factura " : "Factura "}${numeroFactura}${esNotaCredito ? ")" : ""}`);
   pdfDoc.setAuthor("Instemaq ERP");
 
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
@@ -379,7 +380,8 @@ export async function buildKudePdfBuffer(input: BuildKudePdfInput): Promise<Buff
     leftChunks.push({ lines: wrapByChars(`Email: ${emisorEmail}`, leftMaxChars), size: 7.5, bold: false, col: BLACK });
   }
 
-  const rightLines = 6;
+  const rightLines =
+    6 + (esNotaCredito ? (parsed.notaAsociada?.cdcOrigen ? 1 : 0) + (parsed.notaAsociada?.motivo ? 1 : 0) : 0);
   const rightLineLead = 11;
   let leftBottom = cursorTop + headerPad + 9;
   for (const ch of leftChunks) {
@@ -425,11 +427,21 @@ export async function buildKudePdfBuffer(input: BuildKudePdfInput): Promise<Buff
   rightBaseline += rightLineLead;
   drawTextRight(page, `Vigencia: ${parsed.timbrado.dFeIniT}`, rightEdge, rightBaseline, 8, font, BLACK);
   rightBaseline += rightLineLead;
-  drawTextRight(page, "Tipo de documento: Factura electrónica", rightEdge, rightBaseline, 8, font, BLACK);
+  drawTextRight(page, `Tipo de documento: ${esNotaCredito ? "Nota de crédito electrónica" : "Factura electrónica"}`, rightEdge, rightBaseline, 8, font, BLACK);
   rightBaseline += rightLineLead;
   drawTextRight(page, `Nº: ${nroTimbrado}`, rightEdge, rightBaseline, 9, fontBold, BLACK);
   rightBaseline += rightLineLead;
   drawTextRight(page, `Ref. ERP: ${numeroFactura}`, rightEdge, rightBaseline, 7, font, GRAY);
+  if (esNotaCredito) {
+    if (parsed.notaAsociada?.cdcOrigen) {
+      rightBaseline += rightLineLead;
+      drawTextRight(page, `CDC factura origen: ${parsed.notaAsociada.cdcOrigen}`, rightEdge, rightBaseline, 6, font, BLACK);
+    }
+    if (parsed.notaAsociada?.motivo) {
+      rightBaseline += rightLineLead;
+      drawTextRight(page, `Motivo: ${parsed.notaAsociada.motivo.slice(0, 60)}`, rightEdge, rightBaseline, 7, font, BLACK);
+    }
+  }
 
   cursorTop += headerH + 10;
 
