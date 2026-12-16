@@ -27,6 +27,7 @@ function labelEstadoErp(e: string) {
     rechazada: "Rechazada",
     error: "Error",
     anulada_borrador: "Anulada (borrador)",
+    cancelada: "Cancelada (SET)",
   };
   return m[e] ?? e;
 }
@@ -80,6 +81,7 @@ function nextNcSifenPasoReal(
   // Una NC rechazada por SET (estado ERP "rechazada") puede regenerarse y reenviarse.
   if (
     nc.estado_erp === "anulada_borrador" ||
+    nc.estado_erp === "cancelada" ||
     nc.estado_erp === "aprobada" ||
     (nc.estado_erp === "rechazada" && st !== "rechazado")
   ) {
@@ -115,7 +117,12 @@ function nextNcSifenPasoTestOverride(
   label: string;
 } | null {
   if (!opts.deAprobado || opts.puedeCancelarDe) return null;
-  if (nc.estado_erp === "anulada_borrador" || nc.estado_erp === "aprobada" || nc.estado_erp === "rechazada") {
+  if (
+    nc.estado_erp === "anulada_borrador" ||
+    nc.estado_erp === "cancelada" ||
+    nc.estado_erp === "aprobada" ||
+    nc.estado_erp === "rechazada"
+  ) {
     return null;
   }
   const st = nc.estado_sifen ?? "sin_envio";
@@ -537,7 +544,15 @@ export function FacturaCorreccionFiscalNC({
                             Ver / Imprimir Nota de Crédito
                           </a>
                         ) : null}
-                        {!pasoReal && !pasoTestOv && nc.estado_erp !== "borrador" && nc.estado_sifen !== "aprobado" ? (
+                        {nc.estado_erp === "aprobada" || nc.estado_erp === "cancelada" ? (
+                          <Link
+                            href={`/notas-credito/${nc.id}`}
+                            className="w-full sm:w-auto text-center px-3 py-2 rounded-lg border border-rose-300 text-rose-800 text-xs font-semibold hover:bg-rose-50"
+                          >
+                            {nc.estado_erp === "aprobada" ? "Detalle / Cancelar nota de crédito" : "Ver detalle"}
+                          </Link>
+                        ) : null}
+                        {!pasoReal && !pasoTestOv && nc.estado_erp !== "borrador" && nc.estado_sifen !== "aprobado" && nc.estado_erp !== "cancelada" ? (
                           <span className="text-slate-400 text-[11px]">Sin acción SIFEN disponible</span>
                         ) : null}
                       </div>

@@ -19,6 +19,7 @@ function badgeErp(e: string) {
     rechazada: "bg-red-100 text-red-900",
     error: "bg-red-100 text-red-800",
     anulada_borrador: "bg-slate-200 text-slate-600 line-through",
+    cancelada: "bg-rose-100 text-rose-900",
   };
   return `${base} ${m[e] ?? "bg-slate-100 text-slate-700"}`;
 }
@@ -51,6 +52,7 @@ const ERP_OPTS = [
   "rechazada",
   "error",
   "anulada_borrador",
+  "cancelada",
 ] as const;
 
 const SIFEN_OPTS = [

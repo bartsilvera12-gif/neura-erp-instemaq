@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getTenantSupabaseFromAuthWithRol } from "@/lib/supabase/tenant-api";
 import { successResponse, errorResponse } from "@/lib/api/response";
 import { API_ERRORS } from "@/lib/api/errors";
+import {
+  buildSifenCancelacionPreview,
+  normalizePlazoCancelacionHoras,
+} from "@/lib/sifen/sifen-cancelacion-rules";
 import type { NotaCreditoGlobalDetailDTO, NotaCreditoEventoAuditoriaDTO } from "@/lib/nota-credito/types";
 
 function clienteDisplay(c: Record<string, unknown> | null): { id: string; display: string; ruc: string | null } {
@@ -72,8 +76,29 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       actor_user_id: (e as { actor_user_id?: string | null }).actor_user_id == null ? null : String((e as { actor_user_id: string }).actor_user_id),
     }));
 
+    const { data: cfg } = await supabase
+      .from("empresa_sifen_config")
+      .select("sifen_plazo_cancelacion_horas")
+      .eq("empresa_id", auth.empresa_id)
+      .maybeSingle();
+    const neRec = ne as Record<string, unknown> | null;
+    const cancelacion =
+      neRec == null || String((nc as { estado_erp: string }).estado_erp) === "cancelada"
+        ? null
+        : buildSifenCancelacionPreview({
+            estadoSifen: neRec.estado_sifen == null ? null : String(neRec.estado_sifen),
+            sifenAprobadoAtIso: neRec.sifen_aprobado_at == null ? null : String(neRec.sifen_aprobado_at),
+            sifenCanceladoAtIso: neRec.sifen_cancelado_at == null ? null : String(neRec.sifen_cancelado_at),
+            plazoHoras: normalizePlazoCancelacionHoras(
+              cfg != null ? (cfg as { sifen_plazo_cancelacion_horas?: unknown }).sifen_plazo_cancelacion_horas : 48
+            ),
+            pagosCount: 0,
+            nowMs: Date.now(),
+          });
+
     const f = fac as Record<string, unknown> | null;
     const payload: NotaCreditoGlobalDetailDTO = {
+      cancelacion,
       nota_credito: nc as unknown as Record<string, unknown>,
       nota_credito_electronica: ne == null ? null : (ne as unknown as Record<string, unknown>),
       cliente: clienteDisplay(cli as Record<string, unknown> | null),

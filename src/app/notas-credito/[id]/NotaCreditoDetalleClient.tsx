@@ -24,8 +24,19 @@ function labelTipoEvento(t: string) {
     rechazado: "Rechazado SET",
     impacto_saldo_aplicado: "Impacto en saldo",
     error_envio: "Error de envío",
+    cancelacion: "Cancelación SET",
+    cancelacion_rechazada: "Cancelación rechazada",
   };
   return m[t] ?? t;
+}
+
+function formatFecha(iso: string | null): string {
+  if (iso == null || !iso.trim()) return "—";
+  try {
+    return new Date(iso).toLocaleString("es-PY", { dateStyle: "short", timeStyle: "short" });
+  } catch {
+    return iso;
+  }
 }
 
 export default function NotaCreditoDetalleClient() {
@@ -34,6 +45,10 @@ export default function NotaCreditoDetalleClient() {
   const [data, setData] = useState<NotaCreditoGlobalDetailDTO | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  const [cancelModal, setCancelModal] = useState<"cancelar" | "reemitir" | null>(null);
+  const [motivoCancel, setMotivoCancel] = useState("");
+  const [cancelando, setCancelando] = useState(false);
+  const [flash, setFlash] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -59,6 +74,49 @@ export default function NotaCreditoDetalleClient() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const ejecutarCancelacion = async (reemitir: boolean) => {
+    const m = motivoCancel.trim();
+    if (m.length < 5) {
+      setFlash({ kind: "err", text: "El motivo es obligatorio (mínimo 5 caracteres)." });
+      return;
+    }
+    setCancelando(true);
+    setFlash({ kind: "ok", text: "Enviando cancelación al SET…" });
+    try {
+      const res = await fetchWithSupabaseSession(`/api/notas-credito/${id}/sifen/cancelar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ motivo: m, reemitir }),
+      });
+      const j = (await res.json()) as {
+        success?: boolean;
+        error?: string;
+        data?: { nueva_nota_credito_id?: string | null; error_reemision?: string | null };
+      };
+      if (!res.ok || !j.success) {
+        setFlash({ kind: "err", text: j.error ?? "No se pudo cancelar la nota de crédito." });
+        return;
+      }
+      setCancelModal(null);
+      setMotivoCancel("");
+      if (reemitir && j.data?.nueva_nota_credito_id) {
+        window.location.href = `/notas-credito/${j.data.nueva_nota_credito_id}`;
+        return;
+      }
+      setFlash({
+        kind: j.data?.error_reemision ? "err" : "ok",
+        text: j.data?.error_reemision
+          ? `Nota de crédito cancelada, pero no se pudo crear la nueva: ${j.data.error_reemision}`
+          : "Nota de crédito cancelada: el SET confirmó la cancelación y el saldo de la factura se restituyó.",
+      });
+      await load();
+    } catch {
+      setFlash({ kind: "err", text: "Error de red" });
+    } finally {
+      setCancelando(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -146,6 +204,112 @@ export default function NotaCreditoDetalleClient() {
           </div>
         </dl>
       </section>
+
+      {flash && (
+        <div
+          className={`rounded-lg border px-3 py-2 text-sm ${
+            flash.kind === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-900"
+          }`}
+        >
+          {flash.text}
+        </div>
+      )}
+
+      {ne && String(nc.estado_erp) === "cancelada" && (
+        <section className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
+          <span className="font-semibold">Nota de crédito cancelada en el SET</span>
+          {ne.sifen_cancelado_at ? <> el {formatFecha(String(ne.sifen_cancelado_at))}</> : null}
+          {ne.sifen_cancelacion_motivo ? <> — Motivo: {String(ne.sifen_cancelacion_motivo)}</> : null}
+        </section>
+      )}
+
+      {ne && data.cancelacion && String(nc.estado_erp) === "aprobada" && (
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+          <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wide">Cancelación ante el SET</h2>
+          {data.cancelacion.puede_cancelar ? (
+            <>
+              <p className="text-sm text-slate-700">
+                Cancelable hasta <span className="font-semibold">{formatFecha(data.cancelacion.cancelable_hasta)}</span>{" "}
+                ({data.cancelacion.plazo_horas} h desde la aprobación).
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMotivoCancel("");
+                    setCancelModal("cancelar");
+                  }}
+                  className="px-3 py-2 text-xs font-semibold rounded-lg bg-rose-700 text-white hover:bg-rose-800"
+                >
+                  Cancelar nota de crédito
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMotivoCancel("");
+                    setCancelModal("reemitir");
+                  }}
+                  className="px-3 py-2 text-xs font-semibold rounded-lg border border-rose-300 text-rose-800 hover:bg-rose-50"
+                >
+                  Cancelar y reemitir
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-slate-600">Ya no se puede cancelar. {data.cancelacion.motivo_bloqueo ?? ""}</p>
+          )}
+        </section>
+      )}
+
+      {cancelModal != null && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-5 space-y-4 border border-slate-200">
+            <h4 className="text-sm font-bold text-slate-900">
+              {cancelModal === "reemitir" ? "Cancelar y reemitir nota de crédito" : "Cancelar nota de crédito (SET)"}
+            </h4>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Se enviará el <span className="font-semibold">evento de cancelación al SET</span>. Solo si lo acepta, la
+              nota de crédito pasa a cancelada y el monto vuelve al saldo de la factura.
+              {cancelModal === "reemitir" ? " Después se crea una nota de crédito nueva con los mismos datos." : ""}
+            </p>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide">
+              Motivo de la cancelación (obligatorio)
+              <textarea
+                value={motivoCancel}
+                onChange={(e) => setMotivoCancel(e.target.value)}
+                rows={3}
+                className="mt-1 w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0EA5E9]"
+                placeholder="Ej.: receptor emitido a nombre del contacto"
+              />
+            </label>
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={cancelando}
+                onClick={() => {
+                  setCancelModal(null);
+                  setMotivoCancel("");
+                }}
+                className="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                Cerrar
+              </button>
+              <button
+                type="button"
+                disabled={cancelando}
+                onClick={() => void ejecutarCancelacion(cancelModal === "reemitir")}
+                className="px-3 py-2 text-xs font-semibold rounded-lg bg-rose-700 text-white hover:bg-rose-800 disabled:opacity-50"
+              >
+                {cancelando ? "Procesando…" : "Confirmar cancelación"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {ne && (
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-2">

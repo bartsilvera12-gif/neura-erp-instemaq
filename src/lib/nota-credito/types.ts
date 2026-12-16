@@ -5,7 +5,8 @@ export type NotaCreditoEstadoErp =
   | "aprobada"
   | "rechazada"
   | "error"
-  | "anulada_borrador";
+  | "anulada_borrador"
+  | "cancelada";
 
 /** Estados SIFEN del DE de la NC (`nota_credito_electronica`). */
 export type NotaCreditoEstadoSifen =
@@ -36,7 +37,9 @@ export type NotaCreditoEventoTipo =
   | "aprobado"
   | "rechazado"
   | "impacto_saldo_aplicado"
-  | "error_envio";
+  | "error_envio"
+  | "cancelacion"
+  | "cancelacion_rechazada";
 
 export type NotaCreditoListItemDTO = {
   id: string;
@@ -113,4 +116,11 @@ export type NotaCreditoGlobalDetailDTO = {
   cliente: { id: string; display: string; ruc: string | null };
   factura: { id: string; numero_factura: string | null; fecha: string | null; monto: number | null; moneda: string | null };
   eventos: NotaCreditoEventoAuditoriaDTO[];
+  /** Estado de la ventana de cancelación ante SET (null si no aplica). */
+  cancelacion: {
+    puede_cancelar: boolean;
+    cancelable_hasta: string | null;
+    motivo_bloqueo: string | null;
+    plazo_horas: number;
+  } | null;
 };
