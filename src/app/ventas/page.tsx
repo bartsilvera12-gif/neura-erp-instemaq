@@ -190,12 +190,14 @@ export default function VentasPage() {
     // Búsqueda global: número de control, nombre o SKU de cualquier ítem
     if (busqueda.trim() !== "") {
       const t = busqueda.toLowerCase().trim();
+      // Los ítems cargados a mano (servicios, mano de obra) no tienen SKU: sin el "?? ''"
+      // la búsqueda tiraba la pantalla con "Application error".
       const coincide =
-        v.numero_control.toLowerCase().includes(t) ||
-        v.items.some(
+        (v.numero_control ?? "").toLowerCase().includes(t) ||
+        (v.items ?? []).some(
           (i) =>
-            i.producto_nombre.toLowerCase().includes(t) ||
-            i.sku.toLowerCase().includes(t)
+            (i.producto_nombre ?? "").toLowerCase().includes(t) ||
+            (i.sku ?? "").toLowerCase().includes(t)
         );
       if (!coincide) return false;
     }
