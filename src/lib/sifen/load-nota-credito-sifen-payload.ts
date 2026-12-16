@@ -136,7 +136,14 @@ export async function loadValidatedNotaCreditoSifenPayload(
     return { ok: false, error: { status: vOrigen.status, message: vOrigen.message } };
   }
 
-  const fechaNc = String((factura as { fecha: string }).fecha).trim().slice(0, 10);
+  // La NC se emite con la fecha real de emisión (hoy, hora de Paraguay), no con la fecha de la factura origen:
+  // SET rechaza DE emitidos con demasiado retraso.
+  const fechaNc = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Asuncion",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
   if (fechaNc < vOrigen.fiscal.timbrado_fecha_inicio_vigencia_iso) {
     return {
       ok: false,
@@ -223,7 +230,7 @@ export async function loadValidatedNotaCreditoSifenPayload(
       id: String((nc as { id: string }).id),
       monto: Number((nc as { monto: unknown }).monto),
       motivo: String((nc as { motivo: string }).motivo ?? "").trim(),
-      fecha_emision: String((factura as { fecha: string }).fecha).trim(),
+      fecha_emision: fechaNc,
     },
     facturaOrigen: {
       numero_factura: String((factura as { numero_factura: string }).numero_factura),

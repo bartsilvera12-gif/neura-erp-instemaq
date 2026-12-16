@@ -76,10 +76,15 @@ function nextNcSifenPasoReal(
   label: string;
 } | null {
   if (!opts.deAprobado || opts.puedeCancelarDe) return null;
-  if (nc.estado_erp === "anulada_borrador" || nc.estado_erp === "aprobada" || nc.estado_erp === "rechazada") {
+  const st = nc.estado_sifen ?? "sin_envio";
+  // Una NC rechazada por SET (estado ERP "rechazada") puede regenerarse y reenviarse.
+  if (
+    nc.estado_erp === "anulada_borrador" ||
+    nc.estado_erp === "aprobada" ||
+    (nc.estado_erp === "rechazada" && st !== "rechazado")
+  ) {
     return null;
   }
-  const st = nc.estado_sifen ?? "sin_envio";
   if (st === "aprobado") return null;
   const base = NC_SIFEN_BASE(nc.id);
   if (st === "enviado" || st === "en_proceso") {
