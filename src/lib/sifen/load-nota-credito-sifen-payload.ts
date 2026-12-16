@@ -159,7 +159,7 @@ export async function loadValidatedNotaCreditoSifenPayload(
   const [clienteRes, configRes] = await Promise.all([
     supabase
       .from("clientes")
-      .select("id, empresa, nombre_contacto, nombre, ruc, documento, direccion, telefono, email")
+      .select("id, empresa, nombre_contacto, nombre, ruc, documento, direccion, telefono, email, sifen_num_casa_de")
       .eq("id", clienteId)
       .eq("empresa_id", empresaId)
       .maybeSingle(),
@@ -225,6 +225,12 @@ export async function loadValidatedNotaCreditoSifenPayload(
       direccion: cli.direccion == null ? null : String(cli.direccion).trim(),
       telefono: cli.telefono == null ? null : String(cli.telefono).trim(),
       email: cli.email == null ? null : String(cli.email).trim(),
+      num_casa: ((): number => {
+        const raw = cli.sifen_num_casa_de;
+        if (raw == null || raw === "") return 0;
+        const n = typeof raw === "number" ? raw : parseInt(String(raw), 10);
+        return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+      })(),
     },
     notaCredito: {
       id: String((nc as { id: string }).id),

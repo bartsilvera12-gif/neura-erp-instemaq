@@ -251,6 +251,11 @@ export function buildOfficialRdeNotaCreditoElectronicaXml(
   gEmisParts.push("</gActEco>");
   gEmisParts.push("</gEmis>");
 
+  // dNumCasRec: obligatorio cuando se informa dDirRec; 0 si el cliente no tiene número de casa.
+  const numCasaRec =
+    receptor.num_casa == null || !Number.isFinite(Number(receptor.num_casa))
+      ? 0
+      : Math.max(0, Math.floor(Number(receptor.num_casa)));
   const recParts: string[] = ["<gDatRec>"];
   if (receptor.ruc?.trim()) {
     const { cuerpo: dRucRec, dDV: dDVRec } = splitRucParaXml(receptor.ruc.trim());
@@ -263,7 +268,10 @@ export function buildOfficialRdeNotaCreditoElectronicaXml(
     recParts.push(textEl("dRucRec", formatoCuerpoRucTipoTruc(dRucRec)));
     recParts.push(textEl("dDVRec", dDVRec));
     recParts.push(textEl("dNomRec", receptor.nombre.trim()));
-    if (receptor.direccion?.trim()) recParts.push(textEl("dDirRec", receptor.direccion.trim()));
+    if (receptor.direccion?.trim()) {
+      recParts.push(textEl("dDirRec", receptor.direccion.trim()));
+      recParts.push(textEl("dNumCasRec", String(numCasaRec)));
+    }
     if (receptor.telefono?.trim()) {
       const tr = receptor.telefono.replace(/\D/g, "");
       if (tr.length >= 8) recParts.push(textEl("dTelRec", tr.slice(0, 15)));
@@ -280,7 +288,10 @@ export function buildOfficialRdeNotaCreditoElectronicaXml(
     recParts.push(textEl("dDTipIDRec", XSD_DES_DOC_CI_PY));
     recParts.push(textEl("dNumIDRec", doc.slice(0, 20)));
     recParts.push(textEl("dNomRec", receptor.nombre.trim()));
-    if (receptor.direccion?.trim()) recParts.push(textEl("dDirRec", receptor.direccion.trim()));
+    if (receptor.direccion?.trim()) {
+      recParts.push(textEl("dDirRec", receptor.direccion.trim()));
+      recParts.push(textEl("dNumCasRec", String(numCasaRec)));
+    }
     if (receptor.telefono?.trim()) {
       const tr = receptor.telefono.replace(/\D/g, "");
       if (tr.length >= 8) recParts.push(textEl("dTelRec", tr.slice(0, 15)));
