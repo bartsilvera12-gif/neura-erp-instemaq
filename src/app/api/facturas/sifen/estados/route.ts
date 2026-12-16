@@ -13,6 +13,8 @@ function isUuidLike(s: string): boolean {
 export type FacturaSifenEstadoItem = {
   factura_electronica_id: string | null;
   estado_sifen: string | null;
+  /** Tiene una NC cancelada ante la SET y ninguna NC vigente (pendiente de reemitir). */
+  nc_pendiente?: boolean;
 };
 
 /**
@@ -75,15 +77,34 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(errorResponse(errE.message), { status: 400 });
     }
 
+    // NC cancelada ante la SET sin NC vigente: la factura queda "pendiente de NC" (a reemitir).
+    const { data: ncs } = await supabase
+      .from("nota_credito")
+      .select("factura_id, estado_erp")
+      .eq("empresa_id", auth.empresa_id)
+      .in("factura_id", idsFiltrados);
+    const conCancelada = new Set<string>();
+    const conVigente = new Set<string>();
+    for (const row of ncs ?? []) {
+      const r = row as { factura_id: string; estado_erp: string };
+      if (r.estado_erp === "cancelada") conCancelada.add(r.factura_id);
+      else if (r.estado_erp !== "rechazada") conVigente.add(r.factura_id);
+    }
+
     const by_factura_id: Record<string, FacturaSifenEstadoItem> = {};
     for (const id of idsFiltrados) {
-      by_factura_id[id] = { factura_electronica_id: null, estado_sifen: null };
+      by_factura_id[id] = {
+        factura_electronica_id: null,
+        estado_sifen: null,
+        nc_pendiente: conCancelada.has(id) && !conVigente.has(id),
+      };
     }
     for (const row of electronicas ?? []) {
       const r = row as { id: string; factura_id: string; estado_sifen: string };
       by_factura_id[r.factura_id] = {
         factura_electronica_id: r.id,
         estado_sifen: r.estado_sifen,
+        nc_pendiente: by_factura_id[r.factura_id]?.nc_pendiente ?? false,
       };
     }
 

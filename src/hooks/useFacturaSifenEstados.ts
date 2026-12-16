@@ -5,6 +5,7 @@ import { fetchWithSupabaseSession } from "@/lib/api/fetch-with-supabase-session"
 export type FacturaSifenEstadoItem = {
   factura_electronica_id: string | null;
   estado_sifen: string | null;
+  nc_pendiente?: boolean;
 };
 
 export type FacturaSifenEstadoMap = Record<string, FacturaSifenEstadoItem>;

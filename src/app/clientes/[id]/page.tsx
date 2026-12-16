@@ -2009,12 +2009,17 @@ export default function ClienteDetailPage() {
                                 </span>
                               );
                             })()}
+                            {sifenPorFactura[f.id]?.nc_pendiente && (
+                              <span className="ml-1 text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                                Pendiente de NC
+                              </span>
+                            )}
                           </td>
                           <td className="px-4 py-3 align-top">
                             <SifenEstadoBadge estadoSifen={sifenPorFactura[f.id]?.estado_sifen ?? null} />
                           </td>
                           <td className="px-4 py-3 text-right">
-                            {f.saldo > 0 && (
+                            {f.saldo > 0 && !sifenPorFactura[f.id]?.nc_pendiente && (
                               <button
                                 type="button"
                                 onClick={() => { setFacturaPago(f); setFormPago({ factura_id: f.id, monto: String(f.saldo), fecha_pago: new Date().toISOString().slice(0, 10), metodo_pago: "efectivo", referencia: "" }); setModalPago(true); }}
