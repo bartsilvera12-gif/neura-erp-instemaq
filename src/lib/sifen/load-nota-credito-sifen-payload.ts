@@ -197,9 +197,9 @@ export async function loadValidatedNotaCreditoSifenPayload(
   }
 
   const nombreRec =
+    String(cli.empresa ?? "").trim() ||
     String(cli.nombre_contacto ?? "").trim() ||
     String(cli.nombre ?? "").trim() ||
-    String(cli.empresa ?? "").trim() ||
     "Receptor";
 
   const fx = vOrigen.fiscal;
