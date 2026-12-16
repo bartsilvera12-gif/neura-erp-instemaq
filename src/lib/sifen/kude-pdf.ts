@@ -427,7 +427,11 @@ export async function buildKudePdfBuffer(input: BuildKudePdfInput): Promise<Buff
   rightBaseline += rightLineLead;
   drawTextRight(page, `Vigencia: ${parsed.timbrado.dFeIniT}`, rightEdge, rightBaseline, 8, font, BLACK);
   rightBaseline += rightLineLead;
-  drawTextRight(page, `Tipo de documento: ${esNotaCredito ? "Nota de crédito electrónica" : "Factura electrónica"}`, rightEdge, rightBaseline, 8, font, BLACK);
+  if (esNotaCredito) {
+    drawTextRight(page, "NOTA DE CRÉDITO ELECTRÓNICA", rightEdge, rightBaseline, 9.5, fontBold, primary);
+  } else {
+    drawTextRight(page, "Tipo de documento: Factura electrónica", rightEdge, rightBaseline, 8, font, BLACK);
+  }
   rightBaseline += rightLineLead;
   drawTextRight(page, `Nº: ${nroTimbrado}`, rightEdge, rightBaseline, 9, fontBold, BLACK);
   rightBaseline += rightLineLead;
