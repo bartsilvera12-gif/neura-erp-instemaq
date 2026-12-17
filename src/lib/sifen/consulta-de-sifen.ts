@@ -123,9 +123,11 @@ function parsearEventos(contenido: string): ConsultaDeEvento[] {
 
 export function parsearRespuestaConsultaDe(httpStatus: number, xml: string): ConsultaDeResultado {
   const soapFault = /<(?:\w+:)?Fault\b/i.test(xml);
-  const dCodRes = texto(xml, "dCodRes");
-  const dMsgRes = texto(xml, "dMsgRes");
-  const dFecProc = texto(xml, "dFecProc");
+  // Los datos de la respuesta van fuera de xContenDE (adentro vienen los del DE original).
+  const sinContenido = xml.replace(/<(?:[^\s/>:]+:)?xContenDE\b[^>]*>[\s\S]*?<\/(?:[^\s/>:]+:)?xContenDE\b[^>]*>/i, "");
+  const dCodRes = texto(sinContenido, "dCodRes");
+  const dMsgRes = texto(sinContenido, "dMsgRes");
+  const dFecProc = texto(sinContenido, "dFecProc");
 
   const crudoContenido = (() => {
     const m = xml.match(/<(?:[^\s/>:]+:)?xContenDE\b[^>]*>([\s\S]*?)<\/(?:[^\s/>:]+:)?xContenDE\b[^>]*>/i);
