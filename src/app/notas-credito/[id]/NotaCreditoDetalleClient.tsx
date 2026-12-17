@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { fetchWithSupabaseSession } from "@/lib/api/fetch-with-supabase-session";
 import type { NotaCreditoGlobalDetailDTO, NotaCreditoEventoAuditoriaDTO } from "@/lib/nota-credito/types";
+import ConsultaSetPorCdc from "@/components/sifen/ConsultaSetPorCdc";
 
 function labelTipoEvento(t: string) {
   const m: Record<string, string> = {
@@ -226,6 +227,8 @@ export default function NotaCreditoDetalleClient() {
           </div>
         </dl>
       </section>
+
+      {ne?.cdc ? <ConsultaSetPorCdc cdcInicial={String(ne.cdc)} /> : null}
 
       {flash && (
         <div

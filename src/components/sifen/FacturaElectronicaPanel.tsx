@@ -11,6 +11,7 @@ import type {
 import { decodeXmlNumericEntities } from "@/lib/sifen/decode-xml-entities";
 import { SifenEstadoBadge } from "./SifenEstadoBadge";
 import { FacturaCorreccionFiscalNC } from "@/components/facturas/FacturaCorreccionFiscalNC";
+import ConsultaSetPorCdc from "./ConsultaSetPorCdc";
 
 type Resumen = {
   sifen_config_exists: boolean;
@@ -903,6 +904,9 @@ export function FacturaElectronicaPanel({
                       ) : null}
                     </div>
                   </details>
+                ) : null}
+                {fe.cdc && ["aprobado", "cancelado", "enviado"].includes(String(fe.estado_sifen)) ? (
+                  <ConsultaSetPorCdc cdcInicial={String(fe.cdc)} />
                 ) : null}
                 {debugUi && fe ? (
                   <>
