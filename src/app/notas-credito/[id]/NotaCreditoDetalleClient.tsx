@@ -48,6 +48,7 @@ export default function NotaCreditoDetalleClient() {
   const [cancelModal, setCancelModal] = useState<"cancelar" | "reemitir" | null>(null);
   const [motivoCancel, setMotivoCancel] = useState("");
   const [cancelando, setCancelando] = useState(false);
+  const [reenviando, setReenviando] = useState(false);
   const [flash, setFlash] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -115,6 +116,27 @@ export default function NotaCreditoDetalleClient() {
       setFlash({ kind: "err", text: "Error de red" });
     } finally {
       setCancelando(false);
+    }
+  };
+
+  const reenviarASet = async () => {
+    setReenviando(true);
+    setFlash({ kind: "ok", text: "Reenviando la nota de crédito a la SET…" });
+    try {
+      const res = await fetchWithSupabaseSession(`/api/notas-credito/${id}/sifen/procesar`, { method: "POST" });
+      const j = (await res.json()) as { success?: boolean; error?: string };
+      if (!res.ok || !j.success) {
+        setFlash({ kind: "err", text: j.error ?? "No se pudo reenviar la nota de crédito." });
+      } else {
+        // Consulta del lote (mejor esfuerzo) para resolver la aprobación.
+        await fetchWithSupabaseSession(`/api/notas-credito/${id}/sifen/consulta-lote`, { method: "POST" }).catch(() => null);
+        setFlash({ kind: "ok", text: "Nota de crédito reenviada a la SET. Revisá el estado abajo." });
+      }
+      await load();
+    } catch {
+      setFlash({ kind: "err", text: "Error de red" });
+    } finally {
+      setReenviando(false);
     }
   };
 
@@ -213,6 +235,23 @@ export default function NotaCreditoDetalleClient() {
         >
           {flash.text}
         </div>
+      )}
+
+      {ne && (String(nc.estado_erp) === "rechazada" || String(nc.estado_erp) === "error") && (
+        <section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 space-y-2">
+          <p>
+            <span className="font-semibold">La SET no aprobó esta nota de crédito.</span>
+            {ne.last_error ? <> {String(ne.last_error)}</> : null}
+          </p>
+          <button
+            type="button"
+            disabled={reenviando}
+            onClick={() => void reenviarASet()}
+            className="px-3 py-2 text-xs font-semibold rounded-lg bg-amber-700 text-white hover:bg-amber-800 disabled:opacity-50"
+          >
+            {reenviando ? "Reenviando…" : "Reenviar a la SET"}
+          </button>
+        </section>
       )}
 
       {ne && String(nc.estado_erp) === "cancelada" && (
