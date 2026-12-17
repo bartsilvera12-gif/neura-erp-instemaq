@@ -246,6 +246,13 @@ export default function NotaCreditoDetalleClient() {
             <span className="font-semibold">La SET no aprobó esta nota de crédito.</span>
             {ne.last_error ? <> {String(ne.last_error)}</> : null}
           </p>
+          {/Sumatoria de los documentos asociados/i.test(String(ne.last_error ?? "")) && (
+            <p className="text-xs">
+              Esto pasa cuando la factura tuvo antes una nota de crédito que se canceló: la SET la sigue sumando. Reenviar
+              no lo soluciona; hay que escribir a soporte de la DNIT con los datos de la factura y de la nota de crédito
+              cancelada.
+            </p>
+          )}
           <button
             type="button"
             disabled={reenviando}
@@ -273,6 +280,10 @@ export default function NotaCreditoDetalleClient() {
               <p className="text-sm text-slate-700">
                 Cancelable hasta <span className="font-semibold">{formatFecha(data.cancelacion.cancelable_hasta)}</span>{" "}
                 ({data.cancelacion.plazo_horas} h desde la aprobación).
+              </p>
+              <p className="text-xs text-amber-800">
+                Si la cancelás, la SET no acepta otra nota de crédito sobre la misma factura hasta que soporte de la DNIT lo
+                resuelva (hay que escribirles).
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -318,6 +329,13 @@ export default function NotaCreditoDetalleClient() {
               nota de crédito pasa a cancelada y el monto vuelve al saldo de la factura.
               {cancelModal === "reemitir" ? " Después se crea una nota de crédito nueva con los mismos datos." : ""}
             </p>
+            <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 leading-relaxed">
+              <span className="font-semibold">Importante:</span> la cancelación no se puede deshacer. Después de cancelar,
+              la SET <span className="font-semibold">rechaza cualquier nota de crédito nueva sobre esta misma factura</span>{" "}
+              (error 2417), porque sigue contando la cancelada. Para poder emitir la nueva hay que escribir a{" "}
+              <span className="font-semibold">soporte de la DNIT</span> con los datos de la factura y de esta nota de
+              crédito. Mientras tanto, la factura queda vigente sin nota de crédito.
+            </div>
             <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide">
               Motivo de la cancelación (obligatorio)
               <textarea
