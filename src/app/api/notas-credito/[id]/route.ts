@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { PLAZO_CANCELACION_NC_HORAS } from "@/lib/nota-credito/plazo-cancelacion-nc";
 import { getTenantSupabaseFromAuthWithRol } from "@/lib/supabase/tenant-api";
 import { successResponse, errorResponse } from "@/lib/api/response";
 import { API_ERRORS } from "@/lib/api/errors";
 import {
   buildSifenCancelacionPreview,
-  normalizePlazoCancelacionHoras,
 } from "@/lib/sifen/sifen-cancelacion-rules";
 import type { NotaCreditoGlobalDetailDTO, NotaCreditoEventoAuditoriaDTO } from "@/lib/nota-credito/types";
 
@@ -89,9 +89,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
             estadoSifen: neRec.estado_sifen == null ? null : String(neRec.estado_sifen),
             sifenAprobadoAtIso: neRec.sifen_aprobado_at == null ? null : String(neRec.sifen_aprobado_at),
             sifenCanceladoAtIso: neRec.sifen_cancelado_at == null ? null : String(neRec.sifen_cancelado_at),
-            plazoHoras: normalizePlazoCancelacionHoras(
-              cfg != null ? (cfg as { sifen_plazo_cancelacion_horas?: unknown }).sifen_plazo_cancelacion_horas : 48
-            ),
+            plazoHoras: PLAZO_CANCELACION_NC_HORAS,
             pagosCount: 0,
             nowMs: Date.now(),
           });

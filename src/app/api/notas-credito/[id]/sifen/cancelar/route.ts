@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { PLAZO_CANCELACION_NC_HORAS } from "@/lib/nota-credito/plazo-cancelacion-nc";
 import { getTenantSupabaseFromAuthWithRol } from "@/lib/supabase/tenant-api";
 import { successResponse, errorResponse } from "@/lib/api/response";
 import { API_ERRORS } from "@/lib/api/errors";
 import {
   buildSifenCancelacionPreview,
-  normalizePlazoCancelacionHoras,
 } from "@/lib/sifen/sifen-cancelacion-rules";
 import { cancelarDeEnSetServerSide } from "@/lib/sifen/server/cancelar-de-server-side";
 import { createNotaCreditoBorrador } from "@/lib/nota-credito/create-nota-credito";
@@ -90,9 +90,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       });
     }
 
-    const plazo = normalizePlazoCancelacionHoras(
-      cfg != null ? (cfg as { sifen_plazo_cancelacion_horas?: unknown }).sifen_plazo_cancelacion_horas : 48
-    );
+    const plazo = PLAZO_CANCELACION_NC_HORAS;
     const preview = buildSifenCancelacionPreview({
       estadoSifen: ne.estado_sifen == null ? null : String(ne.estado_sifen),
       sifenAprobadoAtIso: ne.sifen_aprobado_at == null ? null : String(ne.sifen_aprobado_at),
